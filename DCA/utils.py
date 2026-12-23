@@ -1,3 +1,7 @@
+import heapq
+import io
+import random
+
 import numpy as np
 import torch
 import torch.nn as nn
@@ -132,21 +136,31 @@ def build_spatial_graph_and_weights(edge_index,features):
 
 
 
-def sparse_spectral_clustering(edge_index, edge_weight, num_nodes, k=2):
+def sparse_spectral_clustering(edge_index, edge_weight, num_nodes, k=2, seed=None):
 
     adj_sparse = to_scipy_sparse_matrix(
         edge_index, edge_weight, num_nodes=num_nodes
-    )  
+    )
 
-    degree = np.array(adj_sparse.sum(axis=1)).flatten()  
+    degree = np.array(adj_sparse.sum(axis=1)).flatten()
     D = csr_matrix((degree, (np.arange(num_nodes), np.arange(num_nodes))), shape=(num_nodes, num_nodes))
-    L = D - adj_sparse  
+    L = D - adj_sparse
 
-    _, eigenvectors = eigsh(L.astype(np.float64), k=k, which='LM',sigma=0, maxiter=10000) 
+    # A fixed seed fixes both the eigensolver start vector and the k-means initialisation.
+    v0 = None if seed is None else np.random.default_rng(seed).standard_normal(num_nodes)
+    _, eigenvectors = eigsh(L.astype(np.float64), k=k, which='LM',sigma=0, maxiter=10000, v0=v0)
 
-    kmeans = KMeans(n_clusters=k)
+    kmeans = KMeans(n_clusters=k, random_state=seed)
     labels = kmeans.fit_predict(eigenvectors)
     return labels
+
+
+
+def load_zstd_file(file_path):
+    import pyzstd
+    with open(file_path, 'rb') as f:
+        decompressed_data = pyzstd.decompress(f.read())
+    return np.load(io.BytesIO(decompressed_data))
 
 
 

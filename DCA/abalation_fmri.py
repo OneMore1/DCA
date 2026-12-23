@@ -8,14 +8,14 @@ from sklearn.cluster import KMeans
 from scipy.optimize import linear_sum_assignment
 from scipy.sparse import csr_matrix, diags, eye
 from scipy.sparse.linalg import eigsh
-from utils import process_nifti_file,large_constrcut,build_spatial_graph_and_weights,sparse_spectral_clustering
+from utils import large_constrcut,build_spatial_graph_and_weights,sparse_spectral_clustering
 
 # ------------------------ Main ------------------------
 if __name__=='__main__':
     data_dir = r'./data/fmri'
     mask_dir = r'./data/mask'
-    # out_graph_dir = [todo: your out path]
-    # out_km_dir    = [todo: your out path]
+    out_graph_dir = r'./results/ablation_graph'   # change to your own output path
+    out_km_dir    = r'./results/ablation_kmeans'  # change to your own output path
     os.makedirs(out_graph_dir, exist_ok=True)
     os.makedirs(out_km_dir, exist_ok=True)
 
@@ -24,7 +24,7 @@ if __name__=='__main__':
 
     for subj in subs:
         print('Subject', subj)
-        mask = nib.load(f'{mask_dir}/{subj}.nii.gz').get_fdata().astype(int)
+        mask = nib.load(f'{mask_dir}/{subj}_tissue_mask.nii.gz').get_fdata().astype(int)
         dis_mask = (mask==1)|(mask==11)
         dis_mask = large_constrcut(dis_mask)
         vol = nib.load(f'{data_dir}/{subj}_FWHM3.nii.gz').get_fdata().astype(np.float32)
@@ -65,7 +65,7 @@ if __name__=='__main__':
         
         valid = np.nonzero(dis_mask.flatten())[0]
 
-        labels_graph = sparse_spectral_clustering(torch.tensor(ei), torch.tensor(ew), len(valid), k=100)
+        labels_graph = sparse_spectral_clustering(ei, ew, len(valid), k=100)
         out_vol = np.zeros(D*H*W, dtype=int)
         out_vol[valid] = labels_graph+1
         out3 = out_vol.reshape(D,H,W)

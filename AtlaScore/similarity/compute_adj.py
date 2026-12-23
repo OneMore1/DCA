@@ -29,7 +29,7 @@ def calculate_label_adjacency_bg(atlas_file, exclude_zero=True):
         
         adjacent_labels = np.unique(data[border])
         if exclude_zero:
-            adjacent_labels = adjacent_labels[adjacent_labels != 0]
+            adjacent_labels = adjacent_labels[adjacent_labels != bg_label]
         
         adjacency_dict[label].update(adjacent_labels)
     

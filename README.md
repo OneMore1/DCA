@@ -27,20 +27,21 @@ Use `DCA/data/data_preparation.ipynb` to prepare both fMRI and mask data: fMRI i
 
 Place preprocessed 4D fMRI volumes in `DCA/data/fmri/`, we have placed a demo fMRI.
 
-Place your ROI masks in `DCA/data/mask/`. This implementation supports customization for gray matter, white matter, and subcortex-specific atlases. We have placed a demo mask.
+Place your ROI masks in `DCA/data/mask/`, one per subject, named `<subject_id>_tissue_mask.nii.gz`. This implementation supports customization for gray matter, white matter, and subcortex-specific atlases. We have placed a demo mask.
 
 Ensure data/sub_test.txt contains the list of subject IDs (one per line), we have placed a demo text.
 
-The pretrained model (swin_model_epoch_30.pth) is available at https://huggingface.co/OneMore1/DCA. We conduct pre-training using monai (https://monai.io/) and customize some functions through DCA/swin_unetr.py
+The pretrained model (swin_model_epoch_30.pth) is available at https://huggingface.co/OneMore1/DCA. Download it to `DCA/data/swin_model_epoch_30.pth`; `main.py` stops with an error if the file is missing. We conduct pre-training using monai (https://monai.io/) and customize some functions through DCA/swin_unetr.py
 
 
 2. Run DCA
 
 ```bash
+cd DCA
 python main.py
 ```
 
-This will generate subject-level brain parcellations using the provided pretrained model. Results will be saved to results/demo/.
+This will generate subject-level brain parcellations using the provided pretrained model. Results will be saved to `DCA/results/output/`. To choose a GPU, set `CUDA_VISIBLE_DEVICES` before running.
 
  Command-line Options
 
@@ -48,20 +49,25 @@ You can customize key inference settings via arguments in `main.py`. The main op
 
 - `-k`, `--n_clusters`: Number of parcels to generate (default: `100`)
 - `-e`, `--epoch`: Maximum training epochs (default: `8`)
-- `-v`, `--vali`: Whether to keep the best atlas based homogeneity (default: `True`)
+- `-v`, `--vali`: Whether to keep the best atlas based homogeneity (default: `True`); turn it off with `--vali False`
+- `--seed`: Random seed for the centroids and the spectral clustering (default: none, so each run gives a slightly different atlas)
+- `--dis_mask`: One tissue mask to use for every subject (default: `data/mask/<subject_id>_tissue_mask.nii.gz`)
+- `--checkpoint`: Path to the pretrained model (default: `data/swin_model_epoch_30.pth`)
+- `--out_dir`: Output folder (default: `results/output`)
 
  Validation requires more computing resources. If `--vali` is set to `False`, we recommend using `--epoch < 10` to avoid overfitting.
 
 
 3. Results
 
-Output can be found in data/results/demo
+Output can be found in `DCA/results/output/`. A parcellation of the demo subject is provided in `DCA/results/demo/hcp_101915_100.npy` for comparison.
 
 ## AtlaScore Usage
 ### Downstream
 For all the operation instructions, please see `demo.ipynb`.
 
 ### Similarity
+- `eva.py` and `eva_DCBC.py` use CuPy and need a CUDA GPU.
 - Provide fMRI data `shape=(x,y,z,t)` and the atlas file `shape=(x,y,z)` to be evaluated, modify the paths in `eva.py`, and run the command `python eva.py`.
 - To evaluate DCBC, you must provide the following files mapped to cortical surface vertices: fMRI data, vertex distance file, and parcellation file. Refer to [Zhi et al.](https://github.com/DiedrichsenLab/DCBC) for more detailed methodological instructions.
 

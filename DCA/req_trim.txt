@@ -8,3 +8,5 @@ pyzstd
 pandas
 einops
 cupy-cuda12x
+boto3
+nilearn
